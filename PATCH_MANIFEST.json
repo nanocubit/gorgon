@@ -1,0 +1,37 @@
+{
+  "repository": "https://github.com/nanocubit/gorgon",
+  "base_branch": "feature/livekit-bridge-ue5-integration",
+  "base_commit": "08d2305b20d1785a4c7ea566effd6a3c5678105b",
+  "patch_type": "overlay; extract at repository root",
+  "files": [
+    "livekit_bridge.py",
+    "test_livekit_bridge.py",
+    "gorgon_frame_relay.py",
+    "test_gorgon_frame_relay.py",
+    "TRANSPORT_ARCHITECTURE.md",
+    "META_HUMAN_VALIDATION.md",
+    "requirements-livekit.txt",
+    "README.md",
+    "Plugins/GorgonMetaHuman/README.md",
+    "Plugins/GorgonMetaHuman/Source/GorgonMetaHuman/Public/MetaHumanRetargetComponent.h",
+    "Plugins/GorgonMetaHuman/Source/GorgonMetaHuman/Private/MetaHumanRetargetComponent.cpp"
+  ],
+  "verification": {
+    "python_compile": "PASS",
+    "unittest_discovery": "73 passed",
+    "ue5_golden_vectors": "71/71 passed",
+    "javascript_facecontract": "22 frames passed",
+    "javascript_behavior": "PASS",
+    "facecontract_python_vectors": "PASS",
+    "gorgon_ws_self_test": "PASS"
+  },
+  "not_verified": [
+    "LiveKit real-room integration",
+    "Unreal C++ compilation",
+    "asset-specific MetaHuman visual deformation"
+  ],
+  "known_limitations": [
+    "bounded fail-fast queue is not true upstream async backpressure",
+    "client-originated relay commands are not forwarded upstream"
+  ]
+}

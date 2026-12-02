@@ -42,6 +42,7 @@ import asyncio
 import json
 import logging
 import math
+import os
 import time
 from collections import deque
 from dataclasses import dataclass
@@ -66,9 +67,12 @@ class DequeModelQueue:
     """collections.deque fitted to gorgon_glue.ModelQueue (push/pop)."""
 
     def __init__(self, maxlen: int = 60):
-        self._q: deque = deque(maxlen=maxlen)
+        self._maxlen = maxlen
+        self._q: deque = deque()
 
     def push(self, payload: List[float]) -> None:
+        if len(self._q) >= self._maxlen:
+            raise BufferError(f"Gorgon model queue full ({self._maxlen}); speech chunk not accepted")
         self._q.append(payload)
 
     def pop(self) -> Optional[List[float]]:
@@ -217,17 +221,22 @@ class AudioToBlendshapeConverter:
 
     PLACEHOLDER by design (RMS → jawOpen, fixed smile), swapped later for an
     ML adapter. Contract with the pipeline: feed_audio() accumulates PCM and
-    emits exactly one chunk (bs_count * chunk_size floats, row-major) per
-    chunk period; feed() returns the chunk or None while buffering.
+    emits every complete chunk period (bs_count * chunk_size floats, row-major);
+    flush() emits one zero-padded final partial period when needed.
     """
 
     def __init__(self, bs_count: int = 32, fps: int = 30, chunk_size: int = 4,
-                 sample_rate: int = DEFAULT_SAMPLE_RATE,
+                 sample_rate: int = DEFAULT_SAMPLE_RATE, channels: int = 1,
                  rms_divisor: float = 10_000.0):
         self.bs_count = bs_count
         self.fps = fps
         self.chunk_size = chunk_size
         self.sample_rate = sample_rate
+        self.channels = channels
+        if channels != 1:
+            raise ValueError("Gorgon audio adapter requires mono PCM")
+        if sample_rate % fps != 0:
+            raise ValueError("sample_rate must be divisible by fps for exact chunking")
         self.rms_divisor = rms_divisor
         samples_per_chunk = (sample_rate // fps) * chunk_size
         self._target_bytes = samples_per_chunk * 2   # 16-bit → 2 bytes/sample
@@ -238,14 +247,20 @@ class AudioToBlendshapeConverter:
         self._smile_r = NAME_TO_INDEX.get("mouthSmileRight") if bs_count >= 32 \
             else None
 
-    def feed_audio(self, pcm_bytes: bytes) -> Optional[List[float]]:
-        """Push PCM bytes; return a finished chunk payload or None."""
+    def feed_audio(self, pcm_bytes: bytes, sample_rate: Optional[int] = None,
+                   num_channels: Optional[int] = None) -> List[List[float]]:
+        """Push PCM16LE; return every complete chunk accumulated by this call."""
+        if sample_rate is not None and sample_rate != self.sample_rate:
+            raise ValueError(f"sample rate mismatch: expected {self.sample_rate}, got {sample_rate}")
+        if num_channels is not None and num_channels != self.channels:
+            raise ValueError(f"channel mismatch: expected {self.channels}, got {num_channels}")
         self._buf.extend(pcm_bytes)
-        if len(self._buf) < self._target_bytes:
-            return None
-        window = bytes(self._buf[:self._target_bytes])
-        del self._buf[:self._target_bytes]
-        return self._pcm_to_chunk(window)
+        chunks = []
+        while len(self._buf) >= self._target_bytes:
+            window = bytes(self._buf[:self._target_bytes])
+            del self._buf[:self._target_bytes]
+            chunks.append(self._pcm_to_chunk(window))
+        return chunks
 
     def flush(self) -> Optional[List[float]]:
         """Emit the partial buffer as a final (zero-padded) chunk, if any."""
@@ -253,6 +268,9 @@ class AudioToBlendshapeConverter:
             return None
         window = bytes(self._buf)
         self._buf.clear()
+        if len(window) % 2:
+            window += b"\x00"
+        window = window.ljust(self._target_bytes, b"\x00")
         return self._pcm_to_chunk(window)
 
     def _pcm_to_chunk(self, window: bytes) -> List[float]:
@@ -298,11 +316,13 @@ class GorgonLiveKitBridge:
         session_id: str = "",
         user_external_id: str = "",
         data_layer: Optional[Any] = None,
+        frame_sink: Optional[Any] = None,
     ):
         self.room = room
         self.session_id = session_id
         self.user_external_id = user_external_id
         self._data_layer = data_layer        # optional publisher override
+        self._frame_sink = frame_sink
 
         self.cfg = GorgonConfig(fps=fps, chunk_size=chunk_size)
         self.model_queue = RecordingModelQueue(maxlen=60)
@@ -326,7 +346,7 @@ class GorgonLiveKitBridge:
         """Open the Gorgon session; start the tick loop only when an asyncio
         loop is already running (embedders/tests may tick synchronously via
         tick_once() instead)."""
-        self._started_ns = time.time_ns()
+        self._started_ns = time.monotonic_ns()
         self.gorgon.on_ws_open(start_t_ns=0)
         try:
             loop = asyncio.get_running_loop()
@@ -339,10 +359,14 @@ class GorgonLiveKitBridge:
     async def close(self) -> None:
         if self._tick_task is not None:
             self._tick_task.cancel()
+            try:
+                await self._tick_task
+            except asyncio.CancelledError:
+                pass
             self._tick_task = None
 
     def _now_us(self) -> int:
-        return (time.time_ns() - self._started_ns) // 1_000
+        return (time.monotonic_ns() - self._started_ns) // 1_000
 
     # ── tick (one chunk period; called by the loop or synchronously) ──────
 
@@ -378,23 +402,37 @@ class GorgonLiveKitBridge:
     # ── agent event wiring ──────────────────────────────────────────────
 
     def on_user_started_speaking(self) -> None:
-        self.gorgon.on_vad_start(self._now_us())
-        self.idle_gen.mark_utterance_start()
-        self._publish_state()
+        """User microphone VAD is dialog input, not avatar-output lifecycle."""
+        return
 
     def on_user_stopped_speaking(self) -> None:
-        self.gorgon.on_vad_end(self._now_us())
+        """User microphone VAD must not end the avatar speaking stream."""
+        return
+
+    def on_agent_speech_started(self) -> None:
+        self.idle_gen.mark_utterance_start()
+        self.gorgon.on_vad_start(self._now_us())
         self._publish_state()
 
-    def on_tts_audio(self, pcm_bytes: bytes) -> None:
-        """Feed TTS PCM; every finished chunk goes through on_model_chunk()."""
+    def on_agent_speech_stopped(self) -> None:
+        """Called after the output audio playback queue has drained."""
         now_us = self._now_us()
-        chunk = self.converter.feed_audio(pcm_bytes)
-        if chunk is not None:
+        tail = self.converter.flush()
+        if tail is not None:
+            self.gorgon.on_model_chunk(now_us, tail)
+        self.gorgon.on_model_done(now_us)
+        self.gorgon.on_vad_end(now_us)
+        self._publish_state()
+
+    def on_tts_audio(self, pcm_bytes: bytes, sample_rate: Optional[int] = None,
+                     num_channels: Optional[int] = None) -> None:
+        """Feed output TTS PCM; preserve every complete model chunk."""
+        now_us = self._now_us()
+        for chunk in self.converter.feed_audio(pcm_bytes, sample_rate, num_channels):
             self.gorgon.on_model_chunk(now_us, chunk)
 
     def on_agent_speech_committed(self) -> None:
-        """End of TTS for the utterance: flush the converter and signal EOS.
+        """Flush generated PCM; playback completion is a separate event.
 
         The idle crossfade is NOT armed here on purpose — the model queue may
         still hold unconsumed chunks, so the hold-last tail is not final yet;
@@ -405,7 +443,8 @@ class GorgonLiveKitBridge:
         tail_chunk = self.converter.flush()
         if tail_chunk is not None:
             self.gorgon.on_model_chunk(now_us, tail_chunk)
-        self.gorgon.on_model_done(now_us)
+        # Generation committed is not playback completion. EOS is signalled
+        # only from on_agent_speech_stopped after audio has drained.
         # NOTE: the idle crossfade is NOT armed here — the model queue may
         # still hold unconsumed chunks and gorgon_glue clears the tail at the
         # boundary tick. The generator's lazy tail-provider arming (fed from
@@ -422,22 +461,34 @@ class GorgonLiveKitBridge:
 
     # ── Data Channel publishing ──────────────────────────────────────────
 
-    def _publish(self, data: bytes, topic: str) -> None:
+    def _publish(self, data: bytes, topic: str, reliable: bool = True) -> None:
+        if self._frame_sink is not None and topic != TOPIC_FRAMES:
+            try:
+                asyncio.get_running_loop().create_task(
+                    self._frame_sink.publish_control(data.decode("utf-8")))
+            except RuntimeError:
+                log.warning("no running loop for relay control message")
         if self._data_layer is not None:
-            self._data_layer.publish_data(data, topic=topic, reliable=True)
+            self._data_layer.publish_data(data, topic=topic, reliable=reliable)
             return
         local = getattr(self.room, "local_participant", None)
         if local is None:
             log.warning("no local_participant; dropping %s message", topic)
             return
         try:
-            local.publish_data(data, topic=topic, reliable=True)
+            local.publish_data(data, topic=topic, reliable=reliable)
         except TypeError:
             # older SDKs without the topic kwarg
-            local.publish_data(data, reliable=True)
+            local.publish_data(data, reliable=reliable)
 
     def _publish_frame(self, frame: bytes) -> None:
-        self._publish(frame, TOPIC_FRAMES)
+        if self._frame_sink is not None:
+            try:
+                asyncio.get_running_loop().create_task(self._frame_sink.publish(frame))
+            except RuntimeError:
+                log.warning("no running loop for FaceContract relay publish")
+            return
+        self._publish(frame, TOPIC_FRAMES, reliable=False)
 
     def _publish_trigger(self, reaction: str) -> None:
         doc = {"type": "trigger_reaction", "reaction": reaction,
@@ -483,35 +534,44 @@ def build_voice_assistant(bridge: "GorgonLiveKitBridge") -> Any:
             'pip install "livekit-agents[silero,openai,deepgram,cartesia]~=0.12"'
         ) from exc
 
-    base_tts = cartesia.TTS(model="sonic", language="ru")
+    base_tts = cartesia.TTS(
+        model="sonic", language="ru", encoding="pcm_s16le", sample_rate=24_000
+    )
 
-    class TeeingChunkedStream(agents.tts.ChunkedStream):
-        """ChunkedStream wrapper: forward each PCM frame to the bridge."""
+    # Preserve the configured provider instance and its concrete stream type.
+    # LiveKit Agents v0.12 ChunkedStream is consumed through __anext__; each
+    # SynthesizedAudio carries an rtc.AudioFrame in .frame (not .data).
+    class TappedTTS(base_tts.__class__):
+        def __init__(self, wrapped):
+            self.__dict__.update(wrapped.__dict__)
+            self._wrapped_tts = wrapped
 
-        def __init__(self, tts, text, opts, bridge_ref):
-            super().__init__(tts=tts, text=text, opts=opts)
-            self._bridge_ref = bridge_ref
-
-        async def _main_gen(self):
-            async for evt in super()._main_gen():
-                if self._bridge_ref is not None and evt is not None:
-                    data = getattr(evt, "data", None)
-                    if data:
-                        self._bridge_ref.on_tts_audio(bytes(data))
-                yield evt
-
-    class TeeingTTS(base_tts.__class__):
         def synthesize(self, text: str, *args, **kwargs):
-            stream = super().synthesize(text, *args, **kwargs)
-            stream.__class__ = TeeingChunkedStream
-            stream._bridge_ref = bridge_ref
+            stream = self._wrapped_tts.synthesize(text, *args, **kwargs)
+            concrete_stream_type = type(stream)
+
+            class TappedChunkedStream(concrete_stream_type):
+                async def __anext__(self):
+                    evt = await super().__anext__()
+                    frame = getattr(evt, "frame", None)
+                    if frame is not None:
+                        bridge.on_tts_audio(
+                            bytes(frame.data),
+                            sample_rate=getattr(frame, "sample_rate", 24_000),
+                            num_channels=getattr(frame, "num_channels", 1),
+                        )
+                    return evt
+
+            stream.__class__ = TappedChunkedStream
             return stream
+
+    tts = TappedTTS(base_tts)
 
     assistant = VoiceAssistant(
         vad=silero.VAD.load(),
         stt=deepgram.STT(language="ru"),
         llm=openai.LLM(),
-        tts=TeeingTTS(),
+        tts=tts,
     )
 
     @assistant.on("user_started_speaking")
@@ -522,6 +582,14 @@ def build_voice_assistant(bridge: "GorgonLiveKitBridge") -> Any:
     def _user_stopped(_agent):                      # pragma: no cover
         bridge.on_user_stopped_speaking()
 
+    @assistant.on("agent_started_speaking")
+    def _agent_started(_agent):                     # pragma: no cover
+        bridge.on_agent_speech_started()
+
+    @assistant.on("agent_stopped_speaking")
+    def _agent_stopped(_agent):                     # pragma: no cover
+        bridge.on_agent_speech_stopped()
+
     @assistant.on("agent_speech_committed")
     def _committed(_agent):                         # pragma: no cover
         bridge.on_agent_speech_committed()
@@ -531,9 +599,16 @@ def build_voice_assistant(bridge: "GorgonLiveKitBridge") -> Any:
 
 async def entrypoint(ctx) -> None:                  # pragma: no cover
     """livekit-agents Worker entrypoint (v0.x JobContext)."""
+    frame_sink = None
+    relay_url = os.getenv("GORGON_FACE_WS_URL")
+    relay_token = os.getenv("GORGON_FACE_WS_TOKEN")
+    if relay_url and relay_token:
+        from gorgon_frame_relay import WebSocketFramePublisher
+        frame_sink = await WebSocketFramePublisher(relay_url, relay_token).connect()
     bridge = GorgonLiveKitBridge(room=ctx.room,
                                  session_id=ctx.job.id,
-                                 user_external_id="")
+                                 user_external_id="",
+                                 frame_sink=frame_sink)
     bridge.initialize()
     await ctx.connect()
     assistant = build_voice_assistant(bridge)

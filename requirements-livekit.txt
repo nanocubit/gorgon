@@ -1,0 +1,2 @@
+livekit-agents[silero,openai,deepgram,cartesia]~=0.12
+websockets>=10,<15
