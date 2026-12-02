@@ -5,7 +5,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "HAL/PlatformTime.h"
 
-// ── channels.json channel table (blob 25705b7c…; PROTOCOL §3) ────────────────
+// ── channels.json channel table (blob 631522d6…, draft2; PROTOCOL §3) ────────
 // Core-32 order is FROZEN (mirrors CORE32_CHANNEL_NAMES in
 // facecontract_v141.py); Extended-20 is ARKit canonical relative order;
 // Premium-20 coverage per channels.json. If channels.json ever changes,
@@ -208,6 +208,48 @@ void UMetaHumanRetargetComponent::InitializeMapping()
     }
 
     UE_LOG(LogTemp, Log, TEXT("Gorgon retarget: %d channels mapped onto morph targets"), MappedChannels);
+}
+
+
+FString UMetaHumanRetargetComponent::GetMappingDiagnostic() const
+{
+    FString Out;
+    const USkeletalMesh* Skel = (TargetMesh != nullptr)
+        ? TargetMesh->SkeletalMesh.Get() : nullptr;
+    Out += FString::Printf(TEXT("Gorgon MetaHuman mapping diagnostic\nMesh: %s\n"),
+        Skel ? *Skel->GetPathName() : TEXT("<none>"));
+    Out += FString::Printf(TEXT("Resolved mapping entries: %d\n"), MappedChannels);
+    int32 DirectResolved = 0;
+    int32 DirectMissing = 0;
+    int32 CompositionResolved = 0;
+    int32 Ignored = 0;
+    for (int32 i = 0; i < FC_NUM_CHANNELS; ++i)
+    {
+        const FChannelRule& Rule = ChannelRules[i];
+        if (Rule.Action == EGorgonRetargetAction::Ignore)
+        {
+            ++Ignored;
+            Out += FString::Printf(TEXT("[%02d] %-28s IGNORED/DEFERRED\n"), i, Rule.Name);
+        }
+        else if (Rule.Action == EGorgonRetargetAction::Direct)
+        {
+            const bool bFound = MorphNames.IsValidIndex(i) && !MorphNames[i].IsNone();
+            bFound ? ++DirectResolved : ++DirectMissing;
+            Out += FString::Printf(TEXT("[%02d] %-28s %s\n"), i, Rule.Name,
+                bFound ? TEXT("DIRECT: resolved") : TEXT("DIRECT: missing"));
+        }
+        else
+        {
+            const int32 Count = CompTargets.IsValidIndex(i) ? CompTargets[i].Num() : 0;
+            CompositionResolved += Count;
+            Out += FString::Printf(TEXT("[%02d] %-28s COMPOSITION: %d/%d targets resolved\n"),
+                i, Rule.Name, Count, (Rule.CompA != nullptr) + (Rule.CompB != nullptr));
+        }
+    }
+    Out += FString::Printf(TEXT("Summary: direct=%d resolved, direct=%d missing, composition targets=%d, ignored=%d\n"),
+        DirectResolved, DirectMissing, CompositionResolved, Ignored);
+    Out += TEXT("NOTE: inventory only; visual deformation and Control Rig behavior require asset-specific calibration.");
+    return Out;
 }
 
 void UMetaHumanRetargetComponent::PrepareFadeIn()

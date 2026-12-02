@@ -9,19 +9,24 @@
 // real elapsed time, per §4: t_ns is ground truth, dur_us is a hint), not
 // dumped at once — a chunk is 4 sub-frames @30 fps.
 //
-// Mapping policy (channels.json blob 25705b7c…, RETARGETING.md):
+// Mapping policy (channels.json blob 631522d6…, draft2; RETARGETING.md):
+//   channels.json draft2 publishes candidate metahuman_target DNA raw-control
+//   names (Ada.dna cross-check, decision (b)) — client guidance only; the UE
+//   actions below stay unchanged until a UE editor round-trip verifies them.
 //   idx 0–30, 32–51   direct_by_name (ARKit morph targets)
 //   idx 52,53,56,57   composition_alternative — additive onto the ARKit
 //                     compound morphs (eyeWide*, browInnerUp+browOuterUp*)
 //   idx 31            tongueOut — MetaHuman tongue = Control-Rig curves,
-//                     DEFERRED (RETARGETING §4); NEVER folded into jawOpen
+//                     DEFERRED (RETARGETING §4); candidate target published
+//                     (CTRL_expressions.tongueOut); NEVER folded into jawOpen
 //   idx 54,55,58–61   genuine_gap low-priority — ignored (no morph exists)
 //   idx 64,65         jawChinRaise/Lower — genuine gaps, speech-relevant,
 //                     but need Control-Rig curves; DEFERRED (loud comment,
-//                     not a silent drop)
+//                     not a silent drop); candidates published (jawChinRaise*)
 //   idx 62,63,66–69   redundant_with_arkit — ignored (ARKit equivalents
 //                     already drive the same morphs; clients MAY ignore)
-//   idx 70,71         tongueRaise/Lower — deferred with the tongue block
+//   idx 70,71         tongueRaise/Lower — deferred with the tongue block;
+//                     candidates published (tongueUp/tongueDown)
 //
 // A client MUST ignore channels absent from its morph dictionary
 // (PROTOCOL §3) — a Level-2 stream on a Level-1 rig is partial animation,
@@ -87,13 +92,18 @@ public:
     UFUNCTION(BlueprintPure, Category="Gorgon")
     USkeletalMeshComponent* GetTargetMesh() const { return TargetMesh; }
 
+    /** Inventory of the assigned mesh and channel-to-morph resolution. This
+     *  diagnoses mapping presence only; it does not prove correct deformation. */
+    UFUNCTION(BlueprintCallable, Category="Gorgon|Diagnostics")
+    FString GetMappingDiagnostic() const;
+
 private:
     enum : int32 { FC_NUM_CHANNELS = 72 };
 
     /** §7.1 profile buckets. */
     enum class EProfile : uint8 { Static, Blink, Articulation };
 
-    /** Per-channel rule — mirrors channels.json (blob 25705b7c…). The full
+    /** Per-channel rule — mirrors channels.json (blob 631522d6…, draft2). The full
      *  table lives in the .cpp; keep it in sync with channels.json. */
     struct FChannelRule
     {

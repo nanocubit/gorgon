@@ -71,7 +71,7 @@ length → magic → version → fps → chunk_size → payload_len (BEFORE CRC,
 - CRC residue diagnostic on every rejected frame (`0x2144DF1C` LE constant,
   message-dependence points at big-endian storage — PROTOCOL §5.1).
 
-## Channel mapping (channels.json blob `25705b7c…`)
+## Channel mapping (channels.json blob `631522d6…`, draft2)
 
 | idx | action | note |
 |---|---|---|
@@ -85,6 +85,12 @@ length → magic → version → fps → chunk_size → payload_len (BEFORE CRC,
 
 Composition weights are **client tuning** (channels.json carries none) —
 additive onto the ARKit compound morphs, clamped to [0,1].
+
+Draft2 note: channels.json now publishes candidate `metahuman_target` DNA
+raw-control names (Ada.dna cross-check, decision (b) — 71/72 channels mapped,
+85/258 raw controls claimed). These are client guidance for curve-level
+retargeting (tongue, chin); the UE actions in this table stay unchanged until
+a UE editor round-trip on the target asset verifies the candidates.
 
 ## Install & run
 
@@ -142,3 +148,13 @@ In the editor:
 - `jawChinRaise/Lower` morphs (idx 64, 65) — same Control-Rig prerequisite.
 - §6.2 gap interpolation — MVP logs and resumes; a reorder buffer is not
   needed on ordered TCP.
+
+
+## Runtime mapping inventory
+
+`UMetaHumanRetargetComponent::GetMappingDiagnostic()` is Blueprint-callable and
+returns the assigned mesh path, resolved direct/composition targets, missing
+direct targets, and intentionally ignored/deferred channels. This is an
+inventory diagnostic only: a resolved morph target does not prove that the
+expected facial deformation is correct. Use `META_HUMAN_VALIDATION.md` for the
+asset-specific calibration and acceptance procedure.

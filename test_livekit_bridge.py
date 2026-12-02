@@ -59,27 +59,27 @@ class TestAudioToBlendshapeConverter(unittest.TestCase):
 
     def test_buffering(self):
         conv = AudioToBlendshapeConverter(bs_count=32)
-        self.assertIsNone(conv.feed_audio(b"\x00" * 3200))   # half buffer
-        chunk = conv.feed_audio(b"\x00" * 3200)              # completes it
-        self.assertIsNotNone(chunk)
-        self.assertEqual(len(chunk), 128)
+        self.assertEqual(conv.feed_audio(b"\x00" * 3200), [])   # half buffer
+        chunks = conv.feed_audio(b"\x00" * 3200)              # completes it
+        self.assertEqual(len(chunks), 1)
+        self.assertEqual(len(chunks[0]), 128)
 
     def test_silence_to_zero_jaw(self):
         conv = AudioToBlendshapeConverter(bs_count=32)
-        chunk = conv.feed_audio(b"\x00" * 6400)
+        chunk = conv.feed_audio(b"\x00" * 6400)[0]
         jaw_idx = fc.NAME_TO_INDEX["jawOpen"]
         self.assertEqual(chunk[jaw_idx], 0.0)
         self.assertEqual(chunk[fc.NAME_TO_INDEX["mouthSmileLeft"]], 0.1)
 
     def test_loud_tone_caps_jaw(self):
         conv = AudioToBlendshapeConverter(bs_count=32)
-        chunk = conv.feed_audio(_loud_tone(3200))
+        chunk = conv.feed_audio(_loud_tone(3200))[0]
         jaw_idx = fc.NAME_TO_INDEX["jawOpen"]
         self.assertAlmostEqual(chunk[jaw_idx], 0.8, places=6)
 
     def test_flush_partial(self):
         conv = AudioToBlendshapeConverter(bs_count=32)
-        self.assertIsNone(conv.feed_audio(b"\x00" * 100))
+        self.assertEqual(conv.feed_audio(b"\x00" * 100), [])
         chunk = conv.flush()
         self.assertIsNotNone(chunk)
         self.assertEqual(len(chunk), 128)
@@ -138,13 +138,15 @@ class TestBreathingIdleGenerator(unittest.TestCase):
 
 
 class TestModelQueues(unittest.TestCase):
-    def test_deque_fifo_and_maxlen(self):
+    def test_deque_fifo_and_bounded_admission(self):
         q = DequeModelQueue(maxlen=3)
         self.assertIsNone(q.pop())
-        for v in ([1], [2], [3], [4]):
+        for v in ([1], [2], [3]):
             q.push(v)
+        with self.assertRaises(BufferError):
+            q.push([4])
         self.assertEqual([q.pop(), q.pop(), q.pop(), q.pop()],
-                         [[2], [3], [4], None])
+                         [[1], [2], [3], None])
 
     def test_recording_queue_remembers_last_popped(self):
         q = RecordingModelQueue(maxlen=60)
@@ -183,10 +185,11 @@ class TestBridgeEndToEnd(unittest.TestCase):
     def test_invariants_on_wire(self):
         bridge, _ = self._make_bridge()
         bridge.initialize()
-        bridge.on_user_started_speaking()
+        bridge.on_agent_speech_started()
         for _ in range(5):
             bridge.on_tts_audio(_loud_tone(3200))
         bridge.on_agent_speech_committed()
+        bridge.on_agent_speech_stopped()
         frames = self._run_ticks(bridge)
 
         self.assertGreaterEqual(len(frames), 10)
@@ -207,10 +210,11 @@ class TestBridgeEndToEnd(unittest.TestCase):
     def test_speaking_then_idle_flags(self):
         bridge, _ = self._make_bridge()
         bridge.initialize()
-        bridge.on_user_started_speaking()
+        bridge.on_agent_speech_started()
         for _ in range(5):
             bridge.on_tts_audio(_loud_tone(3200))
         bridge.on_agent_speech_committed()
+        bridge.on_agent_speech_stopped()
         flags = [fc.decode(f)["flags"] for f in self._run_ticks(bridge)]
         self.assertIn(fc.FLAG_SPEAKING, flags)
         self.assertIn(fc.FLAG_IDLE, flags)
@@ -218,10 +222,11 @@ class TestBridgeEndToEnd(unittest.TestCase):
     def test_idle_crossfade_starts_from_tail(self):
         bridge, _ = self._make_bridge()
         bridge.initialize()
-        bridge.on_user_started_speaking()
+        bridge.on_agent_speech_started()
         for _ in range(5):
             bridge.on_tts_audio(_loud_tone(3200))
         bridge.on_agent_speech_committed()
+        bridge.on_agent_speech_stopped()
         frames = self._run_ticks(bridge)
         flags = [fc.decode(f)["flags"] for f in frames]
         last_spk = max(i for i, f in enumerate(flags) if f == fc.FLAG_SPEAKING)
@@ -255,11 +260,12 @@ class TestPremiumLevel(unittest.TestCase):
                                      chunk_size=4, data_layer=layer)
         bridge.initialize()
         conv = AudioToBlendshapeConverter(bs_count=72, fps=30, chunk_size=4)
-        chunk = conv.feed_audio(b"\x00" * 6400)
+        chunk = conv.feed_audio(b"\x00" * 6400)[0]
         self.assertEqual(len(chunk), 288)
-        bridge.on_user_started_speaking()
+        bridge.on_agent_speech_started()
         bridge.gorgon.on_model_chunk(bridge._now_us(), chunk)
         bridge.on_agent_speech_committed()
+        bridge.on_agent_speech_stopped()
         bridge.tick_once(0)
         frame = bridge.gorgon.take_frame()
         self.assertIsNotNone(frame)
