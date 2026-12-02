@@ -2,6 +2,14 @@
 
 _Generated 2026-11-27 14:54 UTC by `mutation_matrix.py` (P1)._
 
+**Draft2 note (2026-12-02):** channels.json draft2 adopted decision (b)
+(candidate `metahuman_target` table). Mutant N08's killer test T7 v1
+(`test_metahuman_target_null_everywhere`) was rewritten to
+`test_metahuman_target_candidates_wellformed` (namespace + match/confidence +
+258/85/173 count pins); the N08 corruption (a stray string target) is still
+KILLED by T7 v2 — re-verified on 2026-12-02. The matrix below is the
+historical 2026-11-27 run and is kept unchanged.
+
 ## Method
 
 Each mutant is a minimal semantic corruption of exactly one artifact. The harness copies the repo to a temp dir, applies the mutation, runs all executors, and records KILLED / SURVIVED. Killers predicted a-priori (before execution) are compared against the actual killers; mismatches are reported — they mean the mental model of the suite was wrong. Source tree is never modified.

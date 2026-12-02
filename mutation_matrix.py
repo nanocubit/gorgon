@@ -271,10 +271,12 @@ MUTANTS: List[Mutant] = [
            predicted={"RETGT"},
            rationale="T5 cross-checks channels[eq]['name'] == claimed name"),
     Mutant("N08", "N", "channels.json",
-           "metahuman_target set non-null (decision (a) reversed)",
+           "metahuman_target entry malformed (decision (b): garbage target name)",
            json_mut=_set_metahuman_target,
            predicted={"RETGT"},
-           rationale="T7 asserts metahuman_target is null everywhere"),
+           rationale="T7 v2 (draft2) asserts candidate well-formedness: list "
+                     "targets inside the CTRL_expressions.* namespace; a "
+                     "stray string breaks it loudly"),
     Mutant("N09", "N", "channels.json",
            "premium_coverage_counts genuine_gap 10 → 9 (count drift)",
            json_mut=_decrement_gap_count,

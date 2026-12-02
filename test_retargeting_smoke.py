@@ -21,7 +21,11 @@ suite:
                                           claimed channel NAME, not just any index
   T6  test_wire_semantics_are_declared    mouthClose (+ variants) and
                                           mouthLipsPart declare wire semantics
-  T7  test_metahuman_target_null_everywhere  decision (a)
+  T7  test_metahuman_target_candidates_wellformed  decision (b): candidate
+                                          metahuman_target table well-formed
+                                          (71/72 filled, CTRL_expressions.*
+                                          namespace, match/confidence present,
+                                          258/85/173 Ada.dna counts pinned)
   T8  test_counts_and_contiguity          32/20/20, indices 0..71, coverage counts
   T9  test_generator_signal_follows_name_map  map-sensitivity: BOTH .fc14
                                           generators consume NAME_TO_INDEX.
@@ -180,12 +184,47 @@ class ChannelGuardTests(unittest.TestCase):
                         "mouthLipsPart: wire_semantics must be declared")
 
     # ── T7 ────────────────────────────────────────────────────────────────
-    def test_metahuman_target_null_everywhere(self):
+    def test_metahuman_target_candidates_wellformed(self):
+        """Decision (b) invariant, draft2 (2026-12-02).
+
+        Replaces the draft1 'null everywhere' pin (T7 v1, killed mutant N08):
+        candidates are now published, so the invariant is well-formedness —
+        the table must stay internally consistent and pinned to the Ada.dna
+        cross-check numbers. Any tampering (dropped fields, out-of-namespace
+        names, count drift) must break loudly.
+        """
+        valid_matches = {"exact", "suffix", "special", "fuzzy", "none"}
+        filled = 0
         for ch in self.channels:
-            self.assertIsNone(
-                ch.get("metahuman_target"),
-                f"{ch['name']}: metahuman_target must be null (decision (a)); "
-                "rig mapping is client-side (RETARGETING.md)")
+            tgt = ch.get("metahuman_target")
+            self.assertIsInstance(
+                tgt, list,
+                f"{ch['name']}: metahuman_target must be a list (decision (b))")
+            match = ch.get("metahuman_match")
+            self.assertIn(match, valid_matches,
+                          f"{ch['name']}: metahuman_match invalid: {match}")
+            self.assertIn(ch.get("metahuman_confidence"),
+                          ("high", "medium", "low", "n/a"),
+                          f"{ch['name']}: metahuman_confidence invalid")
+            if match == "fuzzy":
+                self.assertEqual(tgt, [],
+                                 f"{ch['name']}: fuzzy match must carry no target")
+                self.assertTrue(ch.get("metahuman_fuzzy_candidates"),
+                                f"{ch['name']}: fuzzy match needs candidates")
+            else:
+                for t in tgt:
+                    self.assertTrue(t.startswith("CTRL_expressions."),
+                                    f"{ch['name']}: target out of namespace: {t}")
+            if tgt:
+                filled += 1
+        self.assertEqual(filled, 71, "expected exactly 71/72 channels mapped")
+        mc = self.doc.get("metahuman_candidates")
+        self.assertIsInstance(mc, dict, "metahuman_candidates block missing")
+        self.assertEqual(mc["dna_stats"]["raw_controls"], 258)
+        self.assertEqual(mc["claimed_raw_controls"], 85)
+        self.assertEqual(mc["unclaimed_raw_controls"], 173)
+        self.assertIn("fan_out_uniform", mc["weight_policy"])
+        self.assertIn("max", mc["overlap_policy"])
 
     # ── T8 ────────────────────────────────────────────────────────────────
     def test_counts_and_contiguity(self):
@@ -200,7 +239,7 @@ class ChannelGuardTests(unittest.TestCase):
             {"genuine_gap": 10, "genuine_gap_low_priority": 6,
              "composition_alternative": 4, "redundant_with_arkit": 6})
         self.assertTrue(self.doc["metahuman_policy"].startswith(
-            "metahuman_target is null everywhere"))
+            "decision (b): candidate metahuman_target names are published"))
 
     # ── T9 (map-sensitivity; v2 displacement, P0 2026-11-27 + P1 G04 fix) ──
     def test_generator_signal_follows_name_map(self):
