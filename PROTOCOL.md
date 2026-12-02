@@ -119,8 +119,10 @@ channels. Wire order and indices remain frozen regardless of category.
 ### 3.2 What FaceContract is NOT
 
 - Not "MetaHuman-compatible by name" — rig mapping is client-side
-  retargeting (RETARGETING.md); `metahuman_target` is null everywhere in
-  `channels.json` by decision.
+  retargeting (RETARGETING.md); `metahuman_target` in `channels.json`
+  (draft2) carries candidate DNA raw-control names from the Ada.dna
+  cross-check (decision (b)), unverified until a UE editor round-trip —
+  published as client guidance, not as a name-compatibility claim.
 - Not a superset of NVIDIA Audio2Face-3D — NVIDIA is narrow and deep:
   per NVIDIA docs, 16 tongue curves + 5 rig-specific tuning curves on top
   of ARKit 52 (68 effective outputs with tongue enabled, 52 without).

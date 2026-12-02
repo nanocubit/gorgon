@@ -1,10 +1,13 @@
 # RETARGETING — mapping FaceContract channels to real rigs
 
-**Status:** v1.4.2 draft artifact (2026-11-27). Advisory documentation —
-zero wire bytes. `metahuman_target` is null everywhere in `channels.json`
-by decision (a): **the server never maps; mapping is client-side.** This
-file is the client-side guide, unverified by any real rig so far — treat
-every rig-specific line below as a plan, not a measurement.
+**Status:** v1.4.2 draft2 artifact (2026-12-02). Advisory documentation —
+zero wire bytes. `channels.json` now publishes candidate `metahuman_target`
+DNA control names (decision (b)), derived from MetaHuman Ada.dna by the
+OpenRigLogic cross-check (`scripts/rig_crosscheck.py` + `rig_harness/rig_probe`):
+71/72 channels mapped, 85 of 258 raw controls claimed, every target still
+**unverified until a UE editor round-trip on the target asset.** The server
+never maps — mapping stays client-side; treat every rig-specific line below
+as a candidate, not a measurement.
 
 ## 1. What maps by name, what does not
 
@@ -60,10 +63,13 @@ Coverage classification (channels.json, `premium_coverage_counts`:
 - **MetaHuman rigs:** per Epic MetaHuman docs, MetaHuman ships 18
   tongue-related Control Curves (cited, not counted by us). They are
   rig-internal Control Rig curves, not ARKit blendshapes — mapping them
-  requires a curve-level client mapping. That mapping is deliberately
-  **deferred**: `metahuman_target` stays null until the first real
-  MetaHuman rig commits it. Until then a MetaHuman client should consume
-  Level 1 (identity names) and ignore the tongue Premium channels.
+  requires a curve-level client mapping. Candidate DNA raw-control targets
+  are now published in `channels.json` (decision (b)): `tongueOut` →
+  `CTRL_expressions.tongueOut` (exact), `tongueRaise` → `tongueUp`,
+  `tongueLower` → `tongueDown` (special, medium confidence). Until the UE
+  editor round-trip confirms them, a MetaHuman client should consume Level 1
+  (identity names), treat the tongue candidates as fallible, and keep the
+  MUST-ignore fallback.
 - **NVIDIA Audio2Face-3D as a source:** per NVIDIA docs, A2F adds 16 tongue
   curves on top of ARKit 52 (plus 5 rig-specific tuning curves — 68 effective
   outputs with tongue enabled, 52 without). Same discipline: a client-side
