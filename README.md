@@ -39,7 +39,7 @@ suite, not by Actions.
 | `test_gorgon_edge.py` | Edge cases E1–E5: hangover deadline, late model chunks, reconnect epoch, 1-hour timing drift, HANGOVER queue semantics |
 | `verify.js` | Independent conformance runner (Node): decode + re-encode roundtrip on all 16 session frames + EXPECTED pin on the 6-chunk `speech_to_idle` stream, invariants I1/I2/I3/I9, corruption probe |
 | `verify_behavior.mjs` | Client-side behavior test: OEF profiles over `idle_breathing_blink.fc14` (blink peak ≥ 0.85, jawOpen window, 300 ms decay, no NaN) + crossfade gate over `speech_to_idle.fc14` (Test 7: raw snap 0.23 → blended delta < 0.15) + abort-on-resume (Test 8: `isSpeaking=true` mid-blend returns the raw frame) |
-| `channels.json` | Channel dictionary (v1.4.2 artifact, metadata only — zero wire bytes): all 72 channels, frozen indices, per-Premium-channel `coverage` classification (genuine_gap / composition_alternative / redundant_with_arkit), `metahuman_target: null` by decision |
+| `channels.json` | Channel dictionary (v1.4.2 artifact, metadata only — zero wire bytes): all 72 channels, frozen indices, per-Premium-channel `coverage` classification (genuine_gap / composition_alternative / redundant_with_arkit), candidate `metahuman_target` DNA raw-control names (Ada.dna cross-check, decision (b) — 71/72 mapped, 85/258 raw controls claimed, unverified until UE editor round-trip) |
 | `RETARGETING.md` | Client-side rig mapping guide (advisory): name-identity ranges, Premium implementation priority, tongueOut actionable guidance (MetaHuman/NVIDIA numbers cited, not counted) |
 | `test_retargeting_smoke.py` | Channel-order guards: hard-coded Core-32 pin, channels.json ↔ code NAMES consistency, byte-exact regeneration of all six §8 streams, coverage/semantic tests, T9 v2 map-sensitivity (generators must consume `NAME_TO_INDEX`; v2 displaces EVERY generator-addressed name onto a far index after the mutation matrix measured that the v1 swap was blind to an eyeBlink* raw-index regression) |
 | `mutation_matrix.py` | Mutation-testing harness (P1): 39 semantic mutants across 5 categories (wire format / channel names / generator signals / state machine / stored fixtures), each applied to a temp copy and run against all 6 executors (4 Python suites + 2 Node verifiers); killers predicted a-priori and compared against actuals |
@@ -147,3 +147,26 @@ sequence gap.
 | I6 | bs_count ∈ {1,2,4,8,32,52,72} |
 | I7 | no speech chunk dropped while utterance is live |
 | I8 | no half-chunks / partial payloads on the wire |
+
+
+## LiveKit Agent and UE5 transport
+
+The optional LiveKit v0.x bridge is in `livekit_bridge.py`. Install its pinned
+integration dependencies with `pip install -r requirements-livekit.txt`. The
+TTS adapter taps `SynthesizedAudio.frame` from the concrete LiveKit chunked
+stream; it does not infer speech state from the user's microphone VAD. Avatar
+speech lifecycle is driven by the agent output-start/output-stopped events,
+with EOS delayed until playback has drained.
+
+For a separate UE5 WebSocket transport, run `gorgon_frame_relay.py` through
+`GorgonFrameRelay` and configure `GORGON_FACE_WS_URL` and
+`GORGON_FACE_WS_TOKEN` in the LiveKit worker. See
+`TRANSPORT_ARCHITECTURE.md` for the endpoints, security boundary, and queue
+semantics. Without these variables the existing LiveKit DataChannel path is
+used.
+
+MetaHuman mapping diagnostics are exposed through
+`UMetaHumanRetargetComponent::GetMappingDiagnostic()`. This reports which
+morph targets resolve on the assigned mesh; it is not a substitute for
+asset-specific visual calibration. Follow `META_HUMAN_VALIDATION.md` before
+claiming compatibility with a particular MetaHuman asset or UE version.
