@@ -1,6 +1,6 @@
 # MUTATION MATRIX — Gorgon FaceContract suite
 
-_Generated 2026-11-27 14:54 UTC by `mutation_matrix.py` (P1)._ 
+_Generated 2026-11-27 14:54 UTC by `mutation_matrix.py` (P1)._
 
 **Draft2 note (2026-12-02):** channels.json draft2 adopted decision (b)
 (candidate `metahuman_target` table). Mutant N08's killer test T7 v1

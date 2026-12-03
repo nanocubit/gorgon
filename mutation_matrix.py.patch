@@ -1,0 +1,3 @@
+           rationale="T7 v3 (draft3) asserts candidate well-formedness: list "
+                     "targets inside the CTRL_expressions.* namespace, "
+                     "composite/evidence schema; a stray string breaks it loudly"),
