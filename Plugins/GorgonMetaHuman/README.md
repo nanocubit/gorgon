@@ -18,8 +18,10 @@ non-conformant in several load-bearing ways, see **Fixes vs the draft**.
   an unknown flag bit — same as the Python canon.
 - **No tongue rig.** MetaHuman tongue = 18 Control-Rig curves (cited in
   RETARGETING.md §4); the curve mapping is deferred until committed by a real
-  rig (`metahuman_target` stays null in channels.json). `tongueOut` is NEVER
-  folded into `jawOpen`.
+  rig. channels.json draft3 publishes candidate targets for the tongue block
+  (`tongueOut` → `CTRL_expressions.tongueOut`, exact; `tongueRaise/Lower` →
+  `tongueUp/tongueDown`) — guidance only, editor round-trip pending.
+  `tongueOut` is NEVER folded into `jawOpen`.
 
 ## Layout
 
@@ -71,7 +73,7 @@ length → magic → version → fps → chunk_size → payload_len (BEFORE CRC,
 - CRC residue diagnostic on every rejected frame (`0x2144DF1C` LE constant,
   message-dependence points at big-endian storage — PROTOCOL §5.1).
 
-## Channel mapping (channels.json blob `631522d6…`, draft2)
+## Channel mapping (channels.json blob `22575dcc…`, draft3)
 
 | idx | action | note |
 |---|---|---|
@@ -86,11 +88,19 @@ length → magic → version → fps → chunk_size → payload_len (BEFORE CRC,
 Composition weights are **client tuning** (channels.json carries none) —
 additive onto the ARKit compound morphs, clamped to [0,1].
 
-Draft2 note: channels.json now publishes candidate `metahuman_target` DNA
+Draft3 note: channels.json publishes candidate `metahuman_target` DNA
 raw-control names (Ada.dna cross-check, decision (b) — 71/72 channels mapped,
-85/258 raw controls claimed). These are client guidance for curve-level
-retargeting (tongue, chin); the UE actions in this table stay unchanged until
-a UE editor round-trip on the target asset verifies the candidates.
+87/258 raw controls claimed) plus per-channel `external_evidence`
+(ARKitRemap V3 measurements — 12 channels `verified-external`). The
+`CTRL_expressions.*` names are 1:1 with a live MetaHuman Animator stream
+(case-insensitive, dot→underscore; verified both directions by ARKitRemap),
+so the same names drive both the RigLogic rig path and a LiveLink stream.
+`mouthLipsPart` carries a composite instead of targets (no direct rig curve
+exists in the MetaHuman facial standard): `1 - clamp(SafeDivide(mouthClose,
+jawOpen), 0, 1)` — Epic's own ABP_MH_LiveLink rule inverted. These are
+candidate guidance for curve-level retargeting (tongue, chin); the UE actions
+in this table stay unchanged until a UE editor round-trip on the target
+asset verifies the candidates.
 
 ## Install & run
 

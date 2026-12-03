@@ -1,10 +1,11 @@
 # RETARGETING — mapping FaceContract channels to real rigs
 
-**Status:** v1.4.2 draft2 artifact (2026-12-02). Advisory documentation —
-zero wire bytes. `channels.json` now publishes candidate `metahuman_target`
+**Status:** v1.4.2 draft3 artifact (2026-12-03). Advisory documentation —
+zero wire bytes. `channels.json` publishes candidate `metahuman_target`
 DNA control names (decision (b)), derived from MetaHuman Ada.dna by the
 OpenRigLogic cross-check (`scripts/rig_crosscheck.py` + `rig_harness/rig_probe`):
-71/72 channels mapped, 85 of 258 raw controls claimed, every target still
+71/72 channels mapped, 87 of 258 raw controls claimed, 12 channels
+**verified-external** (ARKitRemap V3 per-family measurements), the rest
 **unverified until a UE editor round-trip on the target asset.** The server
 never maps — mapping stays client-side; treat every rig-specific line below
 as a candidate, not a measurement.
