@@ -9,8 +9,8 @@
 // real elapsed time, per §4: t_ns is ground truth, dur_us is a hint), not
 // dumped at once — a chunk is 4 sub-frames @30 fps.
 //
-// Mapping policy (channels.json blob 631522d6…, draft2; RETARGETING.md):
-//   channels.json draft2 publishes candidate metahuman_target DNA raw-control
+// Mapping policy (channels.json blob 22575dcc…, draft3; RETARGETING.md):
+//   channels.json draft3 publishes candidate metahuman_target DNA raw-control
 //   names (Ada.dna cross-check, decision (b)) — client guidance only; the UE
 //   actions below stay unchanged until a UE editor round-trip verifies them.
 //   idx 0–30, 32–51   direct_by_name (ARKit morph targets)
@@ -103,7 +103,7 @@ private:
     /** §7.1 profile buckets. */
     enum class EProfile : uint8 { Static, Blink, Articulation };
 
-    /** Per-channel rule — mirrors channels.json (blob 631522d6…, draft2). The full
+    /** Per-channel rule — mirrors channels.json (blob 22575dcc…, draft3). The full
      *  table lives in the .cpp; keep it in sync with channels.json. */
     struct FChannelRule
     {

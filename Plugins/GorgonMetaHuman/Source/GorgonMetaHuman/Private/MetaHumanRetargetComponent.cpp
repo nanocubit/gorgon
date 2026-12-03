@@ -5,7 +5,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "HAL/PlatformTime.h"
 
-// ── channels.json channel table (blob 631522d6…, draft2; PROTOCOL §3) ────────
+// ── channels.json channel table (blob 22575dcc…, draft3; PROTOCOL §3) ────────
 // Core-32 order is FROZEN (mirrors CORE32_CHANNEL_NAMES in
 // facecontract_v141.py); Extended-20 is ARKit canonical relative order;
 // Premium-20 coverage per channels.json. If channels.json ever changes,
