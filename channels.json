@@ -1,10 +1,10 @@
 {
   "artifact": "channels.json",
   "wire_spec": "1.4.1",
-  "wire_note": "Metadata only — zero wire bytes change. Channel order and indices are frozen (PROTOCOL §3). Draft2 adds metahuman_target candidates (metadata), no channel is added, renamed or reordered.",
-  "version": "1.4.2-draft2",
-  "date": "2026-12-02",
-  "status": "candidates poured from the Ada.dna rig cross-check; wire unchanged; per-rig verification still pending (see metahuman_candidates.status)",
+  "wire_note": "Metadata only — zero wire bytes change. Channel order and indices are frozen (PROTOCOL §3). Draft3 refines candidates: external evidence (ARKitRemap V3), jawChinRaise fan-out 2→4, mouthLipsPart composite guidance. No channel is added, renamed or reordered.",
+  "version": "1.4.2-draft3",
+  "date": "2026-12-03",
+  "status": "candidates poured from the Ada.dna rig cross-check, refined with external evidence (ARKitRemap V3); wire unchanged; 12 channels verified-external, the rest pending the UE editor round-trip (see metahuman_candidates.status)",
   "channel_count": 72,
   "levels": [
     {
@@ -49,17 +49,47 @@
     "composition_alternative": 4,
     "redundant_with_arkit": 6
   },
-  "metahuman_policy": "decision (b): candidate metahuman_target names are published for clients (derived from MetaHuman Ada.dna by the OpenRigLogic cross-check). The server still never maps — retargeting stays client-side (RETARGETING.md). Every target is a CANDIDATE: unverified until a UE editor round-trip on the target asset; clients MUST fall back to identity-by-name/ignore when a target is absent.",
+  "metahuman_policy": "decision (b): candidate metahuman_target names are published for clients (derived from MetaHuman Ada.dna by the OpenRigLogic cross-check). The server still never maps — retargeting stays client-side (RETARGETING.md). Every target is a CANDIDATE: unverified until a UE editor round-trip on the target asset; clients MUST fall back to identity-by-name/ignore when a target is absent. Draft3 adds per-channel external_evidence (ARKitRemap V3 measurements, 12 channels verified-external), the jawChinRaise DL/DR fan-out, and the mouthLipsPart composite (no direct rig curve exists).",
   "attribution": {
     "arkit_52": "Per Apple ARFaceAnchor blendShapeLocations — 52 canonical names; 51 of them appear at Level 1 (Core-32 carries 31 ARKit names + tongueOut).",
     "nvidia_a2f": "Per NVIDIA Audio2Face-3D docs: 52 ARKit curves + 16 tongue extension curves + 5 rig-specific tuning curves (68 effective outputs with tongue enabled, 52 without). Cited, not counted by us.",
-    "metahuman_tongue": "Per Epic MetaHuman docs: 18 tongue-related Control Curves. Cited, not counted by us; see RETARGETING.md."
+    "metahuman_tongue": "Per Epic MetaHuman docs: 18 tongue-related Control Curves. Cited, not counted by us; see RETARGETING.md.",
+    "arkitremap_v3": "Per Dylanyz/ARKitRemap reference/findings.md (V3 empirical findings; CPAL-1.0 with Commons Clause): 52 ARKit outputs from 164 MHA inputs, R^2 mean 0.92; Pearson vs iPhone ground truth: jaw 0.96, brows 0.94-0.96, smile 0.88, blink 0.87. Cited, not re-measured by us."
   },
   "metahuman_candidates": {
     "source_dna": "MetaHuman-DNA-Calibration Ada.dna (UE <= 5.5 era)",
     "derived_by": "scripts/rig_crosscheck.py + rig_harness/rig_probe (OpenRigLogic eval)",
     "derived_date": "2026-12-02",
-    "status": "candidates — unverified until a UE editor round-trip on the target asset",
+    "status": "12 channels verified-external (ARKitRemap V3 per-family measurements); the rest — unverified until a UE editor round-trip on the target asset",
+    "mha_stream_equivalence": "CTRL_expressions.* raw controls are the CTRL_expressions_* curves of a live MetaHuman Animator stream — 1:1 case-insensitive (dot to underscore), zero gaps over 251 curves, verified both directions by ARKitRemap V3; the same names therefore drive both the RigLogic rig path and a LiveLink MHA stream",
+    "external_findings": {
+      "source": "Dylanyz/ARKitRemap reference/findings.md (V3 empirical findings)",
+      "method": "offline OpenRigLogic eval of the archetype DNA + Epic PA_MetaHuman_ARKit_Mapping / ABP_MH_LiveLink + two paired iPhone/MHA takes; zero hand-tuned numbers (their purity rule)",
+      "definition_fit": "52 ARKit outputs from 164 MHA inputs, R^2 mean 0.92",
+      "pearson_vs_iphone": {
+        "jaw": 0.96,
+        "brows": 0.94,
+        "brows_reported_range": "0.94-0.96 (conservative lower bound recorded)",
+        "smile": 0.88,
+        "blink": 0.87
+      },
+      "cosine_overlaps": {
+        "smile_dimple": 0.85,
+        "funnel_pucker": 0.84,
+        "rollLower_press": 0.76,
+        "eyeSquint_cheekSquint": 0.67,
+        "upperUp_noseSneer": 0.62,
+        "blink_lookDown": 0.57,
+        "lookUp_wide": 0.55
+      },
+      "arkit52_ceiling": "~45% of the MHA deformation norm lies outside the ARKit-52 span; 76/251 raw controls have zero ARKit-expressible response (pupils, lid press, tongue detail) — the informational basis for the 21 Premium channels",
+      "caveats": [
+        "browInnerUp weakest (collinear brow decomposition)",
+        "dimples, rollUpper, funnel weakest in the inverse fit",
+        "MHA barely tracks tongue; tongueOut curve weak",
+        "the cosine overlaps justify overlap_policy=max on the 10 shared controls"
+      ]
+    },
     "dna_stats": {
       "raw_controls": 258,
       "gui_controls": 168,
@@ -71,11 +101,12 @@
       "exact": 6,
       "suffix": 12,
       "special": 53,
-      "fuzzy_only": 1,
-      "none": 0
+      "fuzzy_only": 0,
+      "none": 0,
+      "composite": 1
     },
-    "claimed_raw_controls": 85,
-    "unclaimed_raw_controls": 173,
+    "claimed_raw_controls": 87,
+    "unclaimed_raw_controls": 171,
     "unclaimed_categories": {
       "mouth": 76,
       "head_pose": 18,
@@ -85,7 +116,7 @@
       "eye_other": 9,
       "eyelashes": 8,
       "nose": 8,
-      "jaw": 6,
+      "jaw": 4,
       "pupils": 4,
       "brow": 2,
       "ear": 2
@@ -96,21 +127,21 @@
   }
 ,
   "channels": [
-    {"facecontract_idx": 0, "name": "eyeBlinkLeft", "level": 0, "arkit_aligned": true, "arkit_name": "eyeBlinkLeft", "mapping": "direct_by_name", "status": "unverified", "metahuman_target": ["CTRL_expressions.eyeBlinkL"], "metahuman_match": "suffix", "metahuman_confidence": "high"},
-    {"facecontract_idx": 1, "name": "eyeBlinkRight", "level": 0, "arkit_aligned": true, "arkit_name": "eyeBlinkRight", "mapping": "direct_by_name", "status": "unverified", "metahuman_target": ["CTRL_expressions.eyeBlinkR"], "metahuman_match": "suffix", "metahuman_confidence": "high"},
+    {"facecontract_idx": 0, "name": "eyeBlinkLeft", "level": 0, "arkit_aligned": true, "arkit_name": "eyeBlinkLeft", "mapping": "direct_by_name", "status": "verified-external", "metahuman_target": ["CTRL_expressions.eyeBlinkL"], "metahuman_match": "suffix", "metahuman_confidence": "high", "external_evidence": {"source": "Dylanyz/ARKitRemap V3 findings.md", "metric": "pearson vs iPhone ground truth, blink family", "value": 0.87}},
+    {"facecontract_idx": 1, "name": "eyeBlinkRight", "level": 0, "arkit_aligned": true, "arkit_name": "eyeBlinkRight", "mapping": "direct_by_name", "status": "verified-external", "metahuman_target": ["CTRL_expressions.eyeBlinkR"], "metahuman_match": "suffix", "metahuman_confidence": "high", "external_evidence": {"source": "Dylanyz/ARKitRemap V3 findings.md", "metric": "pearson vs iPhone ground truth, blink family", "value": 0.87}},
     {"facecontract_idx": 2, "name": "eyeWideLeft", "level": 0, "arkit_aligned": true, "arkit_name": "eyeWideLeft", "mapping": "direct_by_name", "status": "unverified", "metahuman_target": ["CTRL_expressions.eyeWidenL"], "metahuman_match": "special", "metahuman_confidence": "high"},
     {"facecontract_idx": 3, "name": "eyeWideRight", "level": 0, "arkit_aligned": true, "arkit_name": "eyeWideRight", "mapping": "direct_by_name", "status": "unverified", "metahuman_target": ["CTRL_expressions.eyeWidenR"], "metahuman_match": "special", "metahuman_confidence": "high"},
-    {"facecontract_idx": 4, "name": "browDownLeft", "level": 0, "arkit_aligned": true, "arkit_name": "browDownLeft", "mapping": "direct_by_name", "status": "unverified", "metahuman_target": ["CTRL_expressions.browDownL"], "metahuman_match": "suffix", "metahuman_confidence": "high"},
-    {"facecontract_idx": 5, "name": "browDownRight", "level": 0, "arkit_aligned": true, "arkit_name": "browDownRight", "mapping": "direct_by_name", "status": "unverified", "metahuman_target": ["CTRL_expressions.browDownR"], "metahuman_match": "suffix", "metahuman_confidence": "high"},
+    {"facecontract_idx": 4, "name": "browDownLeft", "level": 0, "arkit_aligned": true, "arkit_name": "browDownLeft", "mapping": "direct_by_name", "status": "verified-external", "metahuman_target": ["CTRL_expressions.browDownL"], "metahuman_match": "suffix", "metahuman_confidence": "high", "external_evidence": {"source": "Dylanyz/ARKitRemap V3 findings.md", "metric": "pearson vs iPhone ground truth, brows family (reported 0.94-0.96, conservative bound)", "value": 0.94}},
+    {"facecontract_idx": 5, "name": "browDownRight", "level": 0, "arkit_aligned": true, "arkit_name": "browDownRight", "mapping": "direct_by_name", "status": "verified-external", "metahuman_target": ["CTRL_expressions.browDownR"], "metahuman_match": "suffix", "metahuman_confidence": "high", "external_evidence": {"source": "Dylanyz/ARKitRemap V3 findings.md", "metric": "pearson vs iPhone ground truth, brows family (reported 0.94-0.96, conservative bound)", "value": 0.94}},
     {"facecontract_idx": 6, "name": "browInnerUp", "level": 0, "arkit_aligned": true, "arkit_name": "browInnerUp", "mapping": "direct_by_name", "status": "unverified", "metahuman_target": ["CTRL_expressions.browRaiseInL", "CTRL_expressions.browRaiseInR"], "metahuman_match": "special", "metahuman_confidence": "high"},
-    {"facecontract_idx": 7, "name": "jawForward", "level": 0, "arkit_aligned": true, "arkit_name": "jawForward", "mapping": "direct_by_name", "status": "unverified", "metahuman_target": ["CTRL_expressions.jawFwd"], "metahuman_match": "special", "metahuman_confidence": "high"},
-    {"facecontract_idx": 8, "name": "jawLeft", "level": 0, "arkit_aligned": true, "arkit_name": "jawLeft", "mapping": "direct_by_name", "status": "unverified", "metahuman_target": ["CTRL_expressions.jawLeft"], "metahuman_match": "exact", "metahuman_confidence": "high"},
-    {"facecontract_idx": 9, "name": "jawRight", "level": 0, "arkit_aligned": true, "arkit_name": "jawRight", "mapping": "direct_by_name", "status": "unverified", "metahuman_target": ["CTRL_expressions.jawRight"], "metahuman_match": "exact", "metahuman_confidence": "high"},
-    {"facecontract_idx": 10, "name": "jawOpen", "level": 0, "arkit_aligned": true, "arkit_name": "jawOpen", "mapping": "direct_by_name", "status": "unverified", "metahuman_target": ["CTRL_expressions.jawOpen"], "metahuman_match": "exact", "metahuman_confidence": "high"},
+    {"facecontract_idx": 7, "name": "jawForward", "level": 0, "arkit_aligned": true, "arkit_name": "jawForward", "mapping": "direct_by_name", "status": "verified-external", "metahuman_target": ["CTRL_expressions.jawFwd"], "metahuman_match": "special", "metahuman_confidence": "high", "external_evidence": {"source": "Dylanyz/ARKitRemap V3 findings.md", "metric": "pearson vs iPhone ground truth, jaw family", "value": 0.96}},
+    {"facecontract_idx": 8, "name": "jawLeft", "level": 0, "arkit_aligned": true, "arkit_name": "jawLeft", "mapping": "direct_by_name", "status": "verified-external", "metahuman_target": ["CTRL_expressions.jawLeft"], "metahuman_match": "exact", "metahuman_confidence": "high", "external_evidence": {"source": "Dylanyz/ARKitRemap V3 findings.md", "metric": "pearson vs iPhone ground truth, jaw family", "value": 0.96}},
+    {"facecontract_idx": 9, "name": "jawRight", "level": 0, "arkit_aligned": true, "arkit_name": "jawRight", "mapping": "direct_by_name", "status": "verified-external", "metahuman_target": ["CTRL_expressions.jawRight"], "metahuman_match": "exact", "metahuman_confidence": "high", "external_evidence": {"source": "Dylanyz/ARKitRemap V3 findings.md", "metric": "pearson vs iPhone ground truth, jaw family", "value": 0.96}},
+    {"facecontract_idx": 10, "name": "jawOpen", "level": 0, "arkit_aligned": true, "arkit_name": "jawOpen", "mapping": "direct_by_name", "status": "verified-external", "metahuman_target": ["CTRL_expressions.jawOpen"], "metahuman_match": "exact", "metahuman_confidence": "high", "external_evidence": {"source": "Dylanyz/ARKitRemap V3 findings.md", "metric": "pearson vs iPhone ground truth, jaw family", "value": 0.96}},
     {"facecontract_idx": 11, "name": "mouthFunnel", "level": 0, "arkit_aligned": true, "arkit_name": "mouthFunnel", "mapping": "direct_by_name", "status": "unverified", "metahuman_target": ["CTRL_expressions.mouthFunnelUL", "CTRL_expressions.mouthFunnelUR", "CTRL_expressions.mouthFunnelDL", "CTRL_expressions.mouthFunnelDR"], "metahuman_match": "special", "metahuman_confidence": "medium"},
     {"facecontract_idx": 12, "name": "mouthPucker", "level": 0, "arkit_aligned": true, "arkit_name": "mouthPucker", "mapping": "direct_by_name", "status": "unverified", "metahuman_target": ["CTRL_expressions.mouthLipsPurseUL", "CTRL_expressions.mouthLipsPurseUR", "CTRL_expressions.mouthLipsPurseDL", "CTRL_expressions.mouthLipsPurseDR"], "metahuman_match": "special", "metahuman_confidence": "medium"},
-    {"facecontract_idx": 13, "name": "mouthSmileLeft", "level": 0, "arkit_aligned": true, "arkit_name": "mouthSmileLeft", "mapping": "direct_by_name", "status": "unverified", "metahuman_target": ["CTRL_expressions.mouthCornerUpL"], "metahuman_match": "special", "metahuman_confidence": "high"},
-    {"facecontract_idx": 14, "name": "mouthSmileRight", "level": 0, "arkit_aligned": true, "arkit_name": "mouthSmileRight", "mapping": "direct_by_name", "status": "unverified", "metahuman_target": ["CTRL_expressions.mouthCornerUpR"], "metahuman_match": "special", "metahuman_confidence": "high"},
+    {"facecontract_idx": 13, "name": "mouthSmileLeft", "level": 0, "arkit_aligned": true, "arkit_name": "mouthSmileLeft", "mapping": "direct_by_name", "status": "verified-external", "metahuman_target": ["CTRL_expressions.mouthCornerUpL"], "metahuman_match": "special", "metahuman_confidence": "high", "external_evidence": {"source": "Dylanyz/ARKitRemap V3 findings.md", "metric": "pearson vs iPhone ground truth, smile family", "value": 0.88}},
+    {"facecontract_idx": 14, "name": "mouthSmileRight", "level": 0, "arkit_aligned": true, "arkit_name": "mouthSmileRight", "mapping": "direct_by_name", "status": "verified-external", "metahuman_target": ["CTRL_expressions.mouthCornerUpR"], "metahuman_match": "special", "metahuman_confidence": "high", "external_evidence": {"source": "Dylanyz/ARKitRemap V3 findings.md", "metric": "pearson vs iPhone ground truth, smile family", "value": 0.88}},
     {"facecontract_idx": 15, "name": "mouthFrownLeft", "level": 0, "arkit_aligned": true, "arkit_name": "mouthFrownLeft", "mapping": "direct_by_name", "status": "unverified", "metahuman_target": ["CTRL_expressions.mouthCornerDownL"], "metahuman_match": "special", "metahuman_confidence": "high"},
     {"facecontract_idx": 16, "name": "mouthFrownRight", "level": 0, "arkit_aligned": true, "arkit_name": "mouthFrownRight", "mapping": "direct_by_name", "status": "unverified", "metahuman_target": ["CTRL_expressions.mouthCornerDownR"], "metahuman_match": "special", "metahuman_confidence": "high"},
     {"facecontract_idx": 17, "name": "mouthStretchLeft", "level": 0, "arkit_aligned": true, "arkit_name": "mouthStretchLeft", "mapping": "direct_by_name", "status": "unverified", "metahuman_target": ["CTRL_expressions.mouthStretchL"], "metahuman_match": "suffix", "metahuman_confidence": "high"},
@@ -128,8 +159,8 @@
     {"facecontract_idx": 29, "name": "noseSneerLeft", "level": 0, "arkit_aligned": true, "arkit_name": "noseSneerLeft", "mapping": "direct_by_name", "status": "unverified", "metahuman_target": ["CTRL_expressions.noseWrinkleL"], "metahuman_match": "special", "metahuman_confidence": "medium"},
     {"facecontract_idx": 30, "name": "noseSneerRight", "level": 0, "arkit_aligned": true, "arkit_name": "noseSneerRight", "mapping": "direct_by_name", "status": "unverified", "metahuman_target": ["CTRL_expressions.noseWrinkleR"], "metahuman_match": "special", "metahuman_confidence": "medium"},
     {"facecontract_idx": 31, "name": "tongueOut", "level": 0, "arkit_aligned": false, "arkit_name": null, "mapping": "client_retargeting_required", "status": "unverified", "metahuman_target": ["CTRL_expressions.tongueOut"], "metahuman_match": "exact", "metahuman_confidence": "high", "recommendation": "No ARKit name: tongueOut is a FaceContract channel. ARKit rigs have no tongue channel; map to rig tongue curves if present, else ignore. See RETARGETING.md."},
-    {"facecontract_idx": 32, "name": "browOuterUpLeft", "level": 1, "arkit_aligned": true, "arkit_name": "browOuterUpLeft", "mapping": "direct_by_name", "status": "unverified", "metahuman_target": ["CTRL_expressions.browRaiseOuterL"], "metahuman_match": "special", "metahuman_confidence": "high"},
-    {"facecontract_idx": 33, "name": "browOuterUpRight", "level": 1, "arkit_aligned": true, "arkit_name": "browOuterUpRight", "mapping": "direct_by_name", "status": "unverified", "metahuman_target": ["CTRL_expressions.browRaiseOuterR"], "metahuman_match": "special", "metahuman_confidence": "high"},
+    {"facecontract_idx": 32, "name": "browOuterUpLeft", "level": 1, "arkit_aligned": true, "arkit_name": "browOuterUpLeft", "mapping": "direct_by_name", "status": "verified-external", "metahuman_target": ["CTRL_expressions.browRaiseOuterL"], "metahuman_match": "special", "metahuman_confidence": "high", "external_evidence": {"source": "Dylanyz/ARKitRemap V3 findings.md", "metric": "pearson vs iPhone ground truth, brows family (reported 0.94-0.96, conservative bound)", "value": 0.94}},
+    {"facecontract_idx": 33, "name": "browOuterUpRight", "level": 1, "arkit_aligned": true, "arkit_name": "browOuterUpRight", "mapping": "direct_by_name", "status": "verified-external", "metahuman_target": ["CTRL_expressions.browRaiseOuterR"], "metahuman_match": "special", "metahuman_confidence": "high", "external_evidence": {"source": "Dylanyz/ARKitRemap V3 findings.md", "metric": "pearson vs iPhone ground truth, brows family (reported 0.94-0.96, conservative bound)", "value": 0.94}},
     {"facecontract_idx": 34, "name": "eyeLookDownLeft", "level": 1, "arkit_aligned": true, "arkit_name": "eyeLookDownLeft", "mapping": "direct_by_name", "status": "unverified", "metahuman_target": ["CTRL_expressions.eyeLookDownL"], "metahuman_match": "suffix", "metahuman_confidence": "high"},
     {"facecontract_idx": 35, "name": "eyeLookDownRight", "level": 1, "arkit_aligned": true, "arkit_name": "eyeLookDownRight", "mapping": "direct_by_name", "status": "unverified", "metahuman_target": ["CTRL_expressions.eyeLookDownR"], "metahuman_match": "suffix", "metahuman_confidence": "high"},
     {"facecontract_idx": 36, "name": "eyeLookInLeft", "level": 1, "arkit_aligned": true, "arkit_name": "eyeLookInLeft", "mapping": "direct_by_name", "status": "unverified", "metahuman_target": ["CTRL_expressions.eyeLookRightL"], "metahuman_match": "special", "metahuman_confidence": "high"},
@@ -160,12 +191,12 @@
     {"facecontract_idx": 61, "name": "cheekSuckRight", "level": 2, "arkit_aligned": false, "arkit_name": null, "mapping": "client_retargeting_required", "status": "unverified", "coverage": "genuine_gap", "arkit_equivalent": null, "conflict_candidates": [], "metahuman_target": ["CTRL_expressions.mouthCheekSuckR"], "metahuman_match": "special", "metahuman_confidence": "high", "recommendation": "No ARKit equivalent: cheekPuff is outward only; inward suck is not expressible. Low priority for speech.", "priority": "low"},
     {"facecontract_idx": 62, "name": "cheekRaiserLowerLeft", "level": 2, "arkit_aligned": false, "arkit_name": null, "mapping": "client_retargeting_required", "status": "unverified", "coverage": "redundant_with_arkit", "arkit_equivalent": 27, "arkit_equivalent_name": "cheekSquintLeft", "conflict_candidates": [27], "metahuman_target": ["CTRL_expressions.eyeCheekRaiseL"], "metahuman_match": "special", "metahuman_confidence": "medium", "recommendation": "clients MAY ignore; cheekSquintLeft (idx 27) provides the same effect via ARKit."},
     {"facecontract_idx": 63, "name": "cheekRaiserLowerRight", "level": 2, "arkit_aligned": false, "arkit_name": null, "mapping": "client_retargeting_required", "status": "unverified", "coverage": "redundant_with_arkit", "arkit_equivalent": 28, "arkit_equivalent_name": "cheekSquintRight", "conflict_candidates": [28], "metahuman_target": ["CTRL_expressions.eyeCheekRaiseR"], "metahuman_match": "special", "metahuman_confidence": "medium", "recommendation": "clients MAY ignore; cheekSquintRight (idx 28) provides the same effect via ARKit."},
-    {"facecontract_idx": 64, "name": "jawChinRaise", "level": 2, "arkit_aligned": false, "arkit_name": null, "mapping": "client_retargeting_required", "status": "unverified", "coverage": "genuine_gap", "arkit_equivalent": null, "conflict_candidates": [], "metahuman_target": ["CTRL_expressions.jawChinRaiseUL", "CTRL_expressions.jawChinRaiseUR"], "metahuman_match": "special", "metahuman_confidence": "medium", "recommendation": "No ARKit equivalent: jawForward/Left/Right/Open do not give independent chin control. High-value Premium channel."},
+    {"facecontract_idx": 64, "name": "jawChinRaise", "level": 2, "arkit_aligned": false, "arkit_name": null, "mapping": "client_retargeting_required", "status": "unverified", "coverage": "genuine_gap", "arkit_equivalent": null, "conflict_candidates": [], "metahuman_target": ["CTRL_expressions.jawChinRaiseUL", "CTRL_expressions.jawChinRaiseUR", "CTRL_expressions.jawChinRaiseDL", "CTRL_expressions.jawChinRaiseDR"], "metahuman_match": "special", "metahuman_confidence": "medium", "recommendation": "No ARKit equivalent: jawForward/Left/Right/Open do not give independent chin control. High-value Premium channel. Draft3: DL/DR added per the Epic facial standard (four jawChinRaise curves; DL/DR non-hierarchical MHA, UL/UR hierarchical)."},
     {"facecontract_idx": 65, "name": "jawChinLower", "level": 2, "arkit_aligned": false, "arkit_name": null, "mapping": "client_retargeting_required", "status": "unverified", "coverage": "genuine_gap", "arkit_equivalent": null, "conflict_candidates": [], "metahuman_target": ["CTRL_expressions.jawChinCompressL", "CTRL_expressions.jawChinCompressR"], "metahuman_match": "special", "metahuman_confidence": "medium", "recommendation": "No ARKit equivalent: jawForward/Left/Right/Open do not give independent chin control. High-value Premium channel."},
     {"facecontract_idx": 66, "name": "mouthTightLeft", "level": 2, "arkit_aligned": false, "arkit_name": null, "mapping": "client_retargeting_required", "status": "unverified", "coverage": "redundant_with_arkit", "arkit_equivalent": 24, "arkit_equivalent_name": "mouthPressLeft", "conflict_candidates": [24], "metahuman_target": ["CTRL_expressions.mouthLipsTightenUL", "CTRL_expressions.mouthLipsTightenDL"], "metahuman_match": "special", "metahuman_confidence": "medium", "recommendation": "clients MAY ignore; mouthPressLeft (idx 24) provides the same effect via ARKit."},
     {"facecontract_idx": 67, "name": "mouthTightRight", "level": 2, "arkit_aligned": false, "arkit_name": null, "mapping": "client_retargeting_required", "status": "unverified", "coverage": "redundant_with_arkit", "arkit_equivalent": 25, "arkit_equivalent_name": "mouthPressRight", "conflict_candidates": [25], "metahuman_target": ["CTRL_expressions.mouthLipsTightenUR", "CTRL_expressions.mouthLipsTightenDR"], "metahuman_match": "special", "metahuman_confidence": "medium", "recommendation": "clients MAY ignore; mouthPressRight (idx 25) provides the same effect via ARKit."},
-    {"facecontract_idx": 68, "name": "mouthLipsTogether", "level": 2, "arkit_aligned": false, "arkit_name": null, "mapping": "client_retargeting_required", "status": "unverified", "coverage": "redundant_with_arkit", "arkit_equivalent": 23, "arkit_equivalent_name": "mouthClose", "conflict_candidates": [23], "metahuman_target": ["CTRL_expressions.mouthLipsTogetherUL", "CTRL_expressions.mouthLipsTogetherUR", "CTRL_expressions.mouthLipsTogetherDL", "CTRL_expressions.mouthLipsTogetherDR"], "metahuman_match": "special", "metahuman_confidence": "medium", "recommendation": "clients MAY ignore; mouthClose (idx 23) = 1.0 is the same semantic (lips pressed together)."},
-    {"facecontract_idx": 69, "name": "mouthLipsPart", "level": 2, "arkit_aligned": false, "arkit_name": null, "mapping": "client_retargeting_required", "status": "unverified", "coverage": "redundant_with_arkit", "arkit_equivalent": 23, "arkit_equivalent_name": "mouthClose", "conflict_candidates": [23], "metahuman_target": [], "metahuman_match": "fuzzy", "metahuman_confidence": "n/a", "metahuman_fuzzy_candidates": ["CTRL_expressions.mouthLipsPressR", "CTRL_expressions.mouthLipsPressL", "CTRL_expressions.mouthLipsPurseUR"], "recommendation": "clients MAY ignore; mouthClose (idx 23) = 0.0 with jawOpen = 0 is the same semantic, but mouthLipsPart gives positive control without manual inversion.", "wire_semantics": "Positive lip-parting control independent of jawOpen. 1.0 = lips parted at the current jaw pose. Redundant with mouthClose=0.0 at jawOpen=0, but mixes with mouthClose without manual inversion. This is a composition alternative in disguise: kept as a semantic synonym (coverage redundant_with_arkit)."},
+    {"facecontract_idx": 68, "name": "mouthLipsTogether", "level": 2, "arkit_aligned": false, "arkit_name": null, "mapping": "client_retargeting_required", "status": "unverified", "coverage": "redundant_with_arkit", "arkit_equivalent": 23, "arkit_equivalent_name": "mouthClose", "conflict_candidates": [23], "metahuman_target": ["CTRL_expressions.mouthLipsTogetherUL", "CTRL_expressions.mouthLipsTogetherUR", "CTRL_expressions.mouthLipsTogetherDL", "CTRL_expressions.mouthLipsTogetherDR"], "metahuman_match": "special", "metahuman_confidence": "medium", "recommendation": "clients MAY ignore; mouthClose (idx 23) = 1.0 is the same semantic (lips pressed together).", "metahuman_note": "Epic ABP_MH_LiveLink derives LipsTogether = SafeDivide(MouthClose, JawOpen) — clients may compose from wire mouthClose (idx 23) + jawOpen (idx 10) instead of driving the four curves"},
+    {"facecontract_idx": 69, "name": "mouthLipsPart", "level": 2, "arkit_aligned": false, "arkit_name": null, "mapping": "client_retargeting_required", "status": "unverified", "coverage": "redundant_with_arkit", "arkit_equivalent": 23, "arkit_equivalent_name": "mouthClose", "conflict_candidates": [23], "metahuman_target": [], "metahuman_match": "composite", "metahuman_confidence": "medium", "metahuman_composite": "1 - clamp(SafeDivide(mouthClose, jawOpen), 0, 1) — inverse of the Epic ABP_MH_LiveLink rule LipsTogether = SafeDivide(MouthClose, JawOpen); wire inputs mouthClose (idx 23) + jawOpen (idx 10); no dedicated CTRL_expressions curve exists in the MetaHuman facial standard (253 curves) — do not invent targets", "recommendation": "clients MAY ignore; mouthClose (idx 23) = 0.0 with jawOpen = 0 is the same semantic, but mouthLipsPart gives positive control without manual inversion. Draft3: composite guidance replaces the fuzzy dead-end; the composite mirrors Epic's own ABP math.", "wire_semantics": "Positive lip-parting control independent of jawOpen. 1.0 = lips parted at the current jaw pose. Redundant with mouthClose=0.0 at jawOpen=0, but mixes with mouthClose without manual inversion. This is a composition alternative in disguise: kept as a semantic synonym (coverage redundant_with_arkit)."},
     {"facecontract_idx": 70, "name": "tongueRaise", "level": 2, "arkit_aligned": false, "arkit_name": null, "mapping": "client_retargeting_required", "status": "unverified", "coverage": "genuine_gap", "arkit_equivalent": null, "conflict_candidates": [], "metahuman_target": ["CTRL_expressions.tongueUp"], "metahuman_match": "special", "metahuman_confidence": "medium", "recommendation": "No ARKit equivalent: tongueOut is protrusion only. Vertical tongue control needs a rig with tongue morphs; otherwise clients MUST ignore (PROTOCOL §3). See RETARGETING.md."},
     {"facecontract_idx": 71, "name": "tongueLower", "level": 2, "arkit_aligned": false, "arkit_name": null, "mapping": "client_retargeting_required", "status": "unverified", "coverage": "genuine_gap", "arkit_equivalent": null, "conflict_candidates": [], "metahuman_target": ["CTRL_expressions.tongueDown"], "metahuman_match": "special", "metahuman_confidence": "medium", "recommendation": "No ARKit equivalent: tongueOut is protrusion only. Vertical tongue control needs a rig with tongue morphs; otherwise clients MUST ignore (PROTOCOL §3). See RETARGETING.md."}
   ]
