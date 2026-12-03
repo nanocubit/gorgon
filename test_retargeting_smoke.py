@@ -25,7 +25,8 @@ suite:
                                           metahuman_target table well-formed
                                           (71/72 filled, CTRL_expressions.*
                                           namespace, match/confidence present,
-                                          258/85/173 Ada.dna counts pinned)
+                                          composite + external_evidence schema,
+                                          258/87/171 Ada.dna counts pinned)
   T8  test_counts_and_contiguity          32/20/20, indices 0..71, coverage counts
   T9  test_generator_signal_follows_name_map  map-sensitivity: BOTH .fc14
                                           generators consume NAME_TO_INDEX.
@@ -185,16 +186,21 @@ class ChannelGuardTests(unittest.TestCase):
 
     # ── T7 ────────────────────────────────────────────────────────────────
     def test_metahuman_target_candidates_wellformed(self):
-        """Decision (b) invariant, draft2 (2026-12-02).
+        """Decision (b) invariant, draft3 (2026-12-03).
 
         Replaces the draft1 'null everywhere' pin (T7 v1, killed mutant N08):
         candidates are now published, so the invariant is well-formedness —
         the table must stay internally consistent and pinned to the Ada.dna
-        cross-check numbers. Any tampering (dropped fields, out-of-namespace
-        names, count drift) must break loudly.
+        cross-check numbers. Draft3 adds the composite rule (mouthLipsPart:
+        empty targets + non-empty metahuman_composite) and the
+        external_evidence schema (12 channels, verified-external). Any
+        tampering (dropped fields, out-of-namespace names, count drift,
+        malformed evidence) must break loudly.
         """
-        valid_matches = {"exact", "suffix", "special", "fuzzy", "none"}
+        valid_matches = {"exact", "suffix", "special", "fuzzy", "none",
+                         "composite"}
         filled = 0
+        evidence = 0
         for ch in self.channels:
             tgt = ch.get("metahuman_target")
             self.assertIsInstance(
@@ -211,18 +217,57 @@ class ChannelGuardTests(unittest.TestCase):
                                  f"{ch['name']}: fuzzy match must carry no target")
                 self.assertTrue(ch.get("metahuman_fuzzy_candidates"),
                                 f"{ch['name']}: fuzzy match needs candidates")
+            elif match == "composite":
+                self.assertEqual(tgt, [],
+                                 f"{ch['name']}: composite match must carry "
+                                 "no direct targets")
+                self.assertTrue(ch.get("metahuman_composite"),
+                                f"{ch['name']}: composite match needs a "
+                                "metahuman_composite formula")
             else:
                 for t in tgt:
                     self.assertTrue(t.startswith("CTRL_expressions."),
                                     f"{ch['name']}: target out of namespace: {t}")
             if tgt:
                 filled += 1
+            ee = ch.get("external_evidence")
+            if ee is not None:
+                self.assertEqual(ch.get("status"), "verified-external",
+                                 f"{ch['name']}: external_evidence requires "
+                                 "verified-external status")
+                self.assertIn(match, ("exact", "suffix", "special"),
+                              f"{ch['name']}: external_evidence on a "
+                              f"{match} channel")
+                self.assertIsInstance(ee, dict,
+                                      f"{ch['name']}: external_evidence must "
+                                      "be an object")
+                for key in ("source", "metric", "value"):
+                    self.assertIn(key, ee,
+                                  f"{ch['name']}: external_evidence.{key} "
+                                  "missing")
+                self.assertTrue(isinstance(ee["source"], str) and ee["source"],
+                                f"{ch['name']}: external_evidence.source empty")
+                self.assertTrue(isinstance(ee["metric"], str) and ee["metric"],
+                                f"{ch['name']}: external_evidence.metric empty")
+                self.assertIsInstance(ee["value"], float,
+                                      f"{ch['name']}: external_evidence.value "
+                                      "must be a number")
+                self.assertGreater(ee["value"], 0.0)
+                self.assertLessEqual(ee["value"], 1.0)
+                evidence += 1
+            note = ch.get("metahuman_note")
+            if note is not None:
+                self.assertTrue(isinstance(note, str) and note,
+                                f"{ch['name']}: metahuman_note must be a "
+                                "non-empty string")
         self.assertEqual(filled, 71, "expected exactly 71/72 channels mapped")
+        self.assertEqual(evidence, 12,
+                         "expected exactly 12 external_evidence channels")
         mc = self.doc.get("metahuman_candidates")
         self.assertIsInstance(mc, dict, "metahuman_candidates block missing")
         self.assertEqual(mc["dna_stats"]["raw_controls"], 258)
-        self.assertEqual(mc["claimed_raw_controls"], 85)
-        self.assertEqual(mc["unclaimed_raw_controls"], 173)
+        self.assertEqual(mc["claimed_raw_controls"], 87)
+        self.assertEqual(mc["unclaimed_raw_controls"], 171)
         self.assertIn("fan_out_uniform", mc["weight_policy"])
         self.assertIn("max", mc["overlap_policy"])
 

@@ -1,6 +1,6 @@
 # MUTATION MATRIX — Gorgon FaceContract suite
 
-_Generated 2026-11-27 14:54 UTC by `mutation_matrix.py` (P1)._
+_Generated 2026-11-27 14:54 UTC by `mutation_matrix.py` (P1)._ 
 
 **Draft2 note (2026-12-02):** channels.json draft2 adopted decision (b)
 (candidate `metahuman_target` table). Mutant N08's killer test T7 v1
@@ -9,6 +9,15 @@ _Generated 2026-11-27 14:54 UTC by `mutation_matrix.py` (P1)._
 258/85/173 count pins); the N08 corruption (a stray string target) is still
 KILLED by T7 v2 — re-verified on 2026-12-02. The matrix below is the
 historical 2026-11-27 run and is kept unchanged.
+
+**Draft3 note (2026-12-03):** T7 extended for draft3 (composite match,
+external_evidence schema; count pins now 258/87/171 after the jawChinRaise
+DL/DR fan-out). N08 remains KILLED — re-verified on 2026-12-03. Also on
+2026-12-03: the four files carrying the decision-(b) conformance state
+(this file, README.md, test_retargeting_smoke.py, mutation_matrix.py) were
+restored after the external branch reconciliation had replaced them with
+pre-draft2 versions while keeping draft2 channels.json — the restored
+suite is green.
 
 ## Method
 
